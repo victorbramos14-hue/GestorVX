@@ -1,18 +1,38 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Paperclip, ChevronDown, ChevronUp } from 'lucide-react'
 import { ExpenseModal } from './ExpenseModal'
 import { formatarReais, PHASE_LABELS, type BudgetItem, type BudgetCategory } from '@/types'
+
+interface DespesaItem {
+  id: string
+  budget_item_id: string
+  description: string
+  amount: number
+  date: string
+  proof_url: string | null
+}
 
 interface BudgetItemsTableProps {
   itens: BudgetItem[]
   categoria: BudgetCategory
   cor: string
+  despesas: DespesaItem[]
 }
 
-export function BudgetItemsTable({ itens, categoria: _categoria, cor }: BudgetItemsTableProps) {
+export function BudgetItemsTable({ itens, categoria: _categoria, cor, despesas }: BudgetItemsTableProps) {
   const [itemSelecionado, setItemSelecionado] = useState<BudgetItem | null>(null)
+  const [expandidos, setExpandidos] = useState<Set<string>>(new Set())
+
+  function toggleExpandir(itemId: string) {
+    setExpandidos(prev => {
+      const next = new Set(prev)
+      if (next.has(itemId)) next.delete(itemId)
+      else next.add(itemId)
+      return next
+    })
+  }
 
   const itensPorFase = {
     fase2: itens.filter(i => i.phase === 'fase2'),
@@ -31,47 +51,103 @@ export function BudgetItemsTable({ itens, categoria: _categoria, cor }: BudgetIt
             ? Math.min(100, Math.round((item.paid_amount / item.planned_amount) * 100))
             : 0
           const isLast = idx === faseitens.length - 1
+          const pagamentos = despesas.filter(d => d.budget_item_id === item.id)
+            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+          const expandido = expandidos.has(item.id)
+
           return (
-            <div
-              key={item.id}
-              className={`flex items-center gap-4 px-4 py-3 hover:bg-accent/30 transition-colors group ${
-                !isLast ? 'border-b border-border' : ''
-              }`}
-            >
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-foreground truncate">{item.description}</p>
-                {item.supplier && (
-                  <p className="text-xs text-muted-foreground mt-0.5">{item.supplier}</p>
-                )}
-              </div>
-
-              {/* Progresso */}
-              <div className="hidden sm:flex items-center gap-2 w-32">
-                <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{ width: `${pct}%`, backgroundColor: cor }}
-                  />
+            <div key={item.id} className={!isLast || pagamentos.length > 0 ? 'border-b border-border' : ''}>
+              {/* Linha do item */}
+              <div className="flex items-center gap-4 px-4 py-3 hover:bg-accent/30 transition-colors group">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-foreground truncate">{item.description}</p>
+                  {item.supplier && (
+                    <p className="text-xs text-muted-foreground mt-0.5">{item.supplier}</p>
+                  )}
                 </div>
-                <span className="text-xs text-muted-foreground w-8 text-right">{pct}%</span>
+
+                {/* Progresso */}
+                <div className="hidden sm:flex items-center gap-2 w-32">
+                  <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{ width: `${pct}%`, backgroundColor: cor }}
+                    />
+                  </div>
+                  <span className="text-xs text-muted-foreground w-8 text-right">{pct}%</span>
+                </div>
+
+                {/* Valores */}
+                <div className="text-right hidden md:block w-28">
+                  <p className="text-xs text-muted-foreground">
+                    {formatarReais(item.paid_amount)} / {formatarReais(item.planned_amount)}
+                  </p>
+                </div>
+
+                {/* Toggle de pagamentos */}
+                {pagamentos.length > 0 && (
+                  <button
+                    onClick={() => toggleExpandir(item.id)}
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
+                  >
+                    {expandido
+                      ? <ChevronUp className="h-3.5 w-3.5" />
+                      : <ChevronDown className="h-3.5 w-3.5" />
+                    }
+                    {pagamentos.length}
+                  </button>
+                )}
+
+                {/* Botão pagar */}
+                <button
+                  onClick={() => setItemSelecionado(item)}
+                  className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium flex-shrink-0"
+                  title="Registrar pagamento"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Pagar
+                </button>
               </div>
 
-              {/* Valores */}
-              <div className="text-right hidden md:block w-28">
-                <p className="text-xs text-muted-foreground">
-                  {formatarReais(item.paid_amount)} / {formatarReais(item.planned_amount)}
-                </p>
-              </div>
+              {/* Sub-lista de pagamentos */}
+              {expandido && pagamentos.length > 0 && (
+                <div className="bg-muted/20 border-t border-border">
+                  {pagamentos.map((p, i) => (
+                    <div
+                      key={p.id}
+                      className={`flex items-center gap-3 px-6 py-2 text-xs ${
+                        i < pagamentos.length - 1 ? 'border-b border-border/60' : ''
+                      }`}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <p className="text-foreground truncate">{p.description}</p>
+                        <p className="text-muted-foreground mt-0.5">
+                          {new Date(p.date).toLocaleDateString('pt-BR', {
+                            day: '2-digit', month: 'short', year: 'numeric',
+                          })}
+                        </p>
+                      </div>
 
-              {/* Botão */}
-              <button
-                onClick={() => setItemSelecionado(item)}
-                className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium flex-shrink-0"
-                title="Registrar pagamento"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Pagar
-              </button>
+                      {p.proof_url && (
+                        <a
+                          href={p.proof_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Ver comprovante"
+                          className="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors flex-shrink-0"
+                        >
+                          <Paperclip className="h-3.5 w-3.5" />
+                          <span>Comprovante</span>
+                        </a>
+                      )}
+
+                      <span className="font-medium text-foreground flex-shrink-0">
+                        {formatarReais(Number(p.amount))}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )
         })}

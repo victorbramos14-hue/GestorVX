@@ -157,7 +157,12 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps) {
                   {formatarReais(pago)} / {formatarReais(planejado)}
                 </span>
               </div>
-              <BudgetItemsTable itens={grupo} categoria={cat} cor={BUDGET_CATEGORY_COLORS[cat]} />
+              <BudgetItemsTable
+                itens={grupo}
+                categoria={cat}
+                cor={BUDGET_CATEGORY_COLORS[cat]}
+                despesas={todasDespesas.filter(d => grupo.some(i => i.id === d.budget_item_id))}
+              />
             </div>
           ))}
       </div>
