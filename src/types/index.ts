@@ -91,6 +91,16 @@ export interface TeamMember {
   phone: string | null
 }
 
+export interface Invite {
+  id: string
+  company_id: string
+  email: string
+  role: UserRole
+  invited_by: string | null
+  accepted_at: string | null
+  created_at: string
+}
+
 // ============================================================
 // Helpers de exibição
 // ============================================================
@@ -130,6 +140,28 @@ export const BUDGET_CATEGORY_LABELS: Record<BudgetCategory, string> = {
   pj:          'Serviços PJ',
   pf:          'Serviços PF',
   subsistence: 'Subsistência',
+}
+
+export const MEMBER_TYPE_LABELS: Record<MemberType, string> = {
+  pj:       'PJ',
+  pf:       'PF',
+  internal: 'Interno',
+}
+
+export const USER_ROLE_LABELS: Record<UserRole, string> = {
+  admin:   'Admin',
+  partner: 'Parceiro',
+  viewer:  'Visualizador',
+}
+
+export const BUDGET_CATEGORY_COLORS: Record<BudgetCategory, string> = {
+  pj:          '#3B82F6',
+  pf:          '#8B5CF6',
+  subsistence: '#F59E0B',
+}
+
+export function formatarReais(valor: number): string {
+  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
 // Classes CSS para badge de status de tarefa
