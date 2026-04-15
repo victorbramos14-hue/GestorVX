@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getUserCompanyId } from '@/lib/supabase/queries'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { InviteForm } from '@/components/configuracoes/InviteForm'
+import { AlterarSenha } from '@/components/configuracoes/AlterarSenha'
 import { cancelarConvite } from './actions'
 import { USER_ROLE_LABELS, type UserProfile, type UserRole, type Invite } from '@/types'
 
@@ -72,6 +73,19 @@ export default async function PaginaConfiguracoes() {
           Acesso ao painel e gerenciamento de usuários
         </p>
       </div>
+
+      {/* Alterar senha */}
+      <Card className="rounded-[14px] border border-border shadow-none">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-medium text-foreground">Alterar Senha</CardTitle>
+          <p className="text-xs text-muted-foreground">
+            Defina uma nova senha para a sua conta.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <AlterarSenha />
+        </CardContent>
+      </Card>
 
       {/* Convidar usuário (admin only) */}
       {ehAdmin && (
