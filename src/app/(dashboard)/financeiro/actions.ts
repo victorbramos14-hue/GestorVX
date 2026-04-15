@@ -21,7 +21,6 @@ export async function registrarDespesa(input: RegistrarDespesaInput) {
   const companyId = await getUserCompanyId(supabase, user.id)
   if (!companyId) return { erro: 'Empresa não encontrada' }
 
-  // Inserir despesa
   const { error: expError } = await supabase.from('expenses').insert({
     company_id: companyId,
     budget_item_id: input.budget_item_id,
@@ -33,25 +32,68 @@ export async function registrarDespesa(input: RegistrarDespesaInput) {
 
   if (expError) return { erro: 'Erro ao registrar despesa' }
 
-  // Atualizar paid_amount no item de orçamento
-  const { error: updateError } = await supabase.rpc('incrementar_pago', {
-    item_id: input.budget_item_id,
-    valor: input.amount,
-  })
+  // Recalcula paid_amount a partir da soma das despesas (atômico e correto)
+  await supabase.rpc('recalcular_pago', { item_id: input.budget_item_id })
 
-  if (updateError) {
-    // Fallback: buscar valor atual e atualizar manualmente
-    const { data: item } = await supabase
-      .from('budget_items')
-      .select('paid_amount')
-      .eq('id', input.budget_item_id)
-      .single()
+  revalidatePath('/financeiro')
+  return { erro: null }
+}
 
-    await supabase
-      .from('budget_items')
-      .update({ paid_amount: (item?.paid_amount ?? 0) + input.amount })
-      .eq('id', input.budget_item_id)
-  }
+interface EditarDespesaInput {
+  id: string
+  budget_item_id: string
+  description: string
+  amount: number
+  date: string
+  proof_url?: string | null
+}
+
+export async function editarDespesa(input: EditarDespesaInput) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) return { erro: 'Não autenticado' }
+
+  const companyId = await getUserCompanyId(supabase, user.id)
+  if (!companyId) return { erro: 'Empresa não encontrada' }
+
+  const { error } = await supabase
+    .from('expenses')
+    .update({
+      description: input.description,
+      amount: input.amount,
+      date: input.date,
+      proof_url: input.proof_url ?? null,
+    })
+    .eq('id', input.id)
+    .eq('company_id', companyId)
+
+  if (error) return { erro: 'Erro ao atualizar despesa' }
+
+  await supabase.rpc('recalcular_pago', { item_id: input.budget_item_id })
+
+  revalidatePath('/financeiro')
+  return { erro: null }
+}
+
+export async function excluirDespesa(expenseId: string, budgetItemId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) return { erro: 'Não autenticado' }
+
+  const companyId = await getUserCompanyId(supabase, user.id)
+  if (!companyId) return { erro: 'Empresa não encontrada' }
+
+  const { error } = await supabase
+    .from('expenses')
+    .delete()
+    .eq('id', expenseId)
+    .eq('company_id', companyId)
+
+  if (error) return { erro: 'Erro ao excluir despesa' }
+
+  await supabase.rpc('recalcular_pago', { item_id: budgetItemId })
 
   revalidatePath('/financeiro')
   return { erro: null }

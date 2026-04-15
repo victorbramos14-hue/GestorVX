@@ -77,10 +77,12 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps) {
   const pagamentos = todasDespesas
     .filter(d => filtroFase === 'todas' || idsItens.has(d.budget_item_id))
     .map(d => ({
+      id: d.id,
       date: d.date,
       amount: Number(d.amount),
       description: d.description,
       budget_description: itemMap.get(d.budget_item_id) ?? '',
+      budget_item_id: d.budget_item_id,
       proof_url: d.proof_url,
     }))
 
