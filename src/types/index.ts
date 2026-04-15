@@ -1,0 +1,133 @@
+// ============================================================
+// Tipos do Gestor Muda.log
+// ============================================================
+
+export type CompanyStatus = 'active' | 'dev' | 'proposals'
+export type UserRole = 'admin' | 'partner' | 'viewer'
+export type TaskCategory =
+  | 'estrutura_ia'
+  | 'dev_backend'
+  | 'dev_frontend'
+  | 'ux_ui'
+  | 'marketing'
+  | 'social_media'
+  | 'marca'
+export type TaskPhase = 'fase2' | 'fase3'
+export type TaskStatus = 'todo' | 'in_progress' | 'done'
+export type BudgetCategory = 'pj' | 'pf' | 'subsistence'
+export type MemberType = 'pj' | 'pf' | 'internal'
+
+export interface Company {
+  id: string
+  name: string
+  slug: string
+  color: string
+  status: CompanyStatus
+  description: string | null
+  created_at: string
+}
+
+export interface UserProfile {
+  id: string
+  email: string
+  name: string
+  role: UserRole
+  avatar_url: string | null
+  created_at: string
+}
+
+export interface UserCompany {
+  user_id: string
+  company_id: string
+  role_in_company: UserRole
+}
+
+export interface Task {
+  id: string
+  company_id: string
+  number: number
+  title: string
+  description: string | null
+  category: TaskCategory
+  budget_item: string | null
+  phase: TaskPhase
+  planned_months: number[]
+  status: TaskStatus
+  progress: number
+  created_at: string
+  updated_at: string
+}
+
+export interface BudgetItem {
+  id: string
+  company_id: string
+  category: BudgetCategory
+  description: string
+  phase: TaskPhase
+  planned_amount: number
+  paid_amount: number
+  supplier: string | null
+  created_at: string
+}
+
+export interface Expense {
+  id: string
+  company_id: string
+  budget_item_id: string
+  description: string
+  amount: number
+  date: string
+  proof_url: string | null
+  created_at: string
+}
+
+export interface TeamMember {
+  id: string
+  company_id: string
+  name: string
+  role: string
+  type: MemberType
+  email: string | null
+  phone: string | null
+}
+
+// ============================================================
+// Helpers de exibição
+// ============================================================
+
+export const CATEGORY_LABELS: Record<TaskCategory, string> = {
+  estrutura_ia: 'Estrutura IA',
+  dev_backend: 'Dev Backend',
+  dev_frontend: 'Dev Frontend',
+  ux_ui: 'UX/UI',
+  marketing: 'Marketing',
+  social_media: 'Social Mídia',
+  marca: 'Marca',
+}
+
+export const CATEGORY_COLORS: Record<TaskCategory, string> = {
+  estrutura_ia: '#E87A1E',
+  dev_backend:  '#3B82F6',
+  dev_frontend: '#8B5CF6',
+  ux_ui:        '#EC4899',
+  marketing:    '#F59E0B',
+  social_media: '#10B981',
+  marca:        '#6366F1',
+}
+
+export const STATUS_LABELS: Record<TaskStatus, string> = {
+  todo:        'A fazer',
+  in_progress: 'Em andamento',
+  done:        'Concluído',
+}
+
+export const PHASE_LABELS: Record<TaskPhase, string> = {
+  fase2: 'Fase 2 (meses 1–5)',
+  fase3: 'Fase 3 (meses 6–13)',
+}
+
+export const BUDGET_CATEGORY_LABELS: Record<BudgetCategory, string> = {
+  pj:          'Serviços PJ',
+  pf:          'Serviços PF',
+  subsistence: 'Subsistência',
+}
