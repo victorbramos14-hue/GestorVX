@@ -9,6 +9,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts'
+import { Paperclip } from 'lucide-react'
 import { formatarReais } from '@/types'
 
 interface Pagamento {
@@ -16,6 +17,7 @@ interface Pagamento {
   amount: number
   description: string
   budget_description: string
+  proof_url: string | null
 }
 
 interface PaymentTimelineProps {
@@ -103,11 +105,24 @@ export function PaymentTimeline({ pagamentos }: PaymentTimelineProps) {
                 <p className="text-sm text-foreground truncate">{p.description}</p>
                 <p className="text-xs text-muted-foreground truncate">{p.budget_description}</p>
               </div>
-              <div className="text-right ml-4 flex-shrink-0">
-                <p className="text-sm font-medium text-foreground">{formatarReais(Number(p.amount))}</p>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(p.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}
-                </p>
+              <div className="flex items-center gap-3 ml-4 flex-shrink-0">
+                {p.proof_url && (
+                  <a
+                    href={p.proof_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Ver comprovante"
+                    className="text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    <Paperclip className="h-3.5 w-3.5" />
+                  </a>
+                )}
+                <div className="text-right">
+                  <p className="text-sm font-medium text-foreground">{formatarReais(Number(p.amount))}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {new Date(p.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  </p>
+                </div>
               </div>
             </div>
           ))}

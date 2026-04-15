@@ -5,6 +5,7 @@ import { MetricCards } from '@/components/dashboard/MetricCards'
 import { ProgressByCategory } from '@/components/dashboard/ProgressByCategory'
 import { BudgetOverview } from '@/components/dashboard/BudgetOverview'
 import { RecentUpdates } from '@/components/dashboard/RecentUpdates'
+import { DeadlineAlerts } from '@/components/dashboard/DeadlineAlerts'
 import type { Task, BudgetItem, Expense } from '@/types'
 
 export default async function PaginaDashboard() {
@@ -20,15 +21,18 @@ export default async function PaginaDashboard() {
     { data: orcamento },
     { data: despesas },
     { data: perfil },
+    { data: empresa },
   ] = await Promise.all([
     supabase.from('tasks').select('*').eq('company_id', companyId).order('number'),
     supabase.from('budget_items').select('*').eq('company_id', companyId),
     supabase.from('expenses').select('*').eq('company_id', companyId),
     supabase.from('users').select('name').eq('id', user.id).single(),
+    supabase.from('companies').select('start_date').eq('id', companyId).single(),
   ])
 
   const nome = perfil?.name ?? user.email?.split('@')[0] ?? 'usuário'
   const primeiroNome = nome.split(' ')[0]
+  const startDate = empresa?.start_date ?? null
 
   return (
     <div className="space-y-6">
@@ -41,6 +45,12 @@ export default async function PaginaDashboard() {
           Aqui está o resumo do projeto Muda.log hoje.
         </p>
       </div>
+
+      {/* Alertas de prazo */}
+      <DeadlineAlerts
+        tarefas={(tarefas ?? []) as Task[]}
+        startDate={startDate}
+      />
 
       {/* Cards de métricas */}
       <MetricCards

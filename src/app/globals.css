@@ -129,3 +129,54 @@
     @apply font-sans;
   }
 }
+
+/* ============================================================
+   IMPRESSÃO / EXPORTAR PDF
+   ============================================================ */
+@media print {
+  /* Ocultar elementos de navegação */
+  aside,
+  header,
+  [data-sidebar],
+  .print\:hidden {
+    display: none !important;
+  }
+
+  /* Remover padding do layout */
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  .pl-\[230px\] {
+    padding-left: 0 !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  /* Cabeçalho de impressão */
+  @page {
+    margin: 20mm 15mm;
+    size: A4 portrait;
+  }
+
+  /* Cards sem sombra */
+  .shadow-sm,
+  .shadow-none {
+    box-shadow: none !important;
+    border: 1px solid #e5e7eb !important;
+  }
+
+  /* Evitar quebra dentro de cards */
+  .rounded-\[14px\] {
+    break-inside: avoid;
+  }
+
+  /* Botões e filtros fora da impressão */
+  button,
+  [role="combobox"] {
+    display: none !important;
+  }
+}

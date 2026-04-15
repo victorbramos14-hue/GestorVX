@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getUserCompanyId } from '@/lib/supabase/queries'
 import { TaskFilters } from '@/components/cronograma/TaskFilters'
 import { TaskTable } from '@/components/cronograma/TaskTable'
+import { BotaoImprimir } from '@/components/ui/BotaoImprimir'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Task } from '@/types'
 
@@ -44,6 +45,7 @@ export default async function PaginaCronograma({ searchParams }: PageProps) {
             {concluidas} concluídas · {emAndamento} em andamento · {total - concluidas - emAndamento} a fazer
           </p>
         </div>
+        <BotaoImprimir />
       </div>
 
       {/* Filtros */}

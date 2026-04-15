@@ -9,6 +9,7 @@ interface RegistrarDespesaInput {
   description: string
   amount: number
   date: string
+  proof_url?: string | null
 }
 
 export async function registrarDespesa(input: RegistrarDespesaInput) {
@@ -27,6 +28,7 @@ export async function registrarDespesa(input: RegistrarDespesaInput) {
     description: input.description,
     amount: input.amount,
     date: input.date,
+    proof_url: input.proof_url ?? null,
   })
 
   if (expError) return { erro: 'Erro ao registrar despesa' }

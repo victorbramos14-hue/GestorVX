@@ -5,6 +5,7 @@ import { getUserCompanyId } from '@/lib/supabase/queries'
 import { BudgetItemsTable } from '@/components/financeiro/BudgetItemsTable'
 import { FaseFilter } from '@/components/financeiro/FaseFilter'
 import { PaymentTimeline } from '@/components/financeiro/PaymentTimeline'
+import { BotaoImprimir } from '@/components/ui/BotaoImprimir'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -39,13 +40,13 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps) {
       .order('description'),
     supabase
       .from('expenses')
-      .select('id, amount, date, description, budget_item_id')
+      .select('id, amount, date, description, budget_item_id, proof_url')
       .eq('company_id', companyId)
       .order('date', { ascending: false }),
   ])
 
   const todosItens = (orcamento ?? []) as BudgetItem[]
-  const todasDespesas = (despesasRaw ?? []) as (Expense & { budget_item_id: string })[]
+  const todasDespesas = (despesasRaw ?? []) as (Expense & { budget_item_id: string; proof_url: string | null })[]
 
   // Aplicar filtro de fase
   const itens = filtroFase === 'todas'
@@ -80,6 +81,7 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps) {
       amount: Number(d.amount),
       description: d.description,
       budget_description: itemMap.get(d.budget_item_id) ?? '',
+      proof_url: d.proof_url,
     }))
 
   return (
@@ -92,9 +94,12 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps) {
             {formatarReais(totalPago)} executados de {formatarReais(totalPlanejado)} planejados
           </p>
         </div>
-        <Suspense fallback={<Skeleton className="h-9 w-40" />}>
-          <FaseFilter />
-        </Suspense>
+        <div className="flex items-center gap-2">
+          <Suspense fallback={<Skeleton className="h-9 w-40" />}>
+            <FaseFilter />
+          </Suspense>
+          <BotaoImprimir />
+        </div>
       </div>
 
       {/* Cards de resumo */}
