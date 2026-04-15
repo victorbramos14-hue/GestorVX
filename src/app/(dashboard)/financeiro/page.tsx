@@ -1,25 +1,36 @@
 import { redirect } from 'next/navigation'
+import { Suspense } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { getUserCompanyId } from '@/lib/supabase/queries'
 import { BudgetItemsTable } from '@/components/financeiro/BudgetItemsTable'
-import { Card, CardContent } from '@/components/ui/card'
+import { FaseFilter } from '@/components/financeiro/FaseFilter'
+import { PaymentTimeline } from '@/components/financeiro/PaymentTimeline'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   BUDGET_CATEGORY_LABELS,
   BUDGET_CATEGORY_COLORS,
   formatarReais,
   type BudgetItem,
   type BudgetCategory,
+  type Expense,
 } from '@/types'
 
-export default async function PaginaFinanceiro() {
+interface PageProps {
+  searchParams: Promise<{ fase?: string }>
+}
+
+export default async function PaginaFinanceiro({ searchParams }: PageProps) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/login')
 
   const companyId = await getUserCompanyId(supabase, user.id)
+  const params = await searchParams
+  const filtroFase = params.fase ?? 'todas'
 
-  const [{ data: orcamento }, { data: despesas }] = await Promise.all([
+  const [{ data: orcamento }, { data: despesasRaw }] = await Promise.all([
     supabase
       .from('budget_items')
       .select('*')
@@ -28,19 +39,31 @@ export default async function PaginaFinanceiro() {
       .order('description'),
     supabase
       .from('expenses')
-      .select('amount')
-      .eq('company_id', companyId),
+      .select('id, amount, date, description, budget_item_id')
+      .eq('company_id', companyId)
+      .order('date', { ascending: false }),
   ])
 
-  const itens = (orcamento ?? []) as BudgetItem[]
+  const todosItens = (orcamento ?? []) as BudgetItem[]
+  const todasDespesas = (despesasRaw ?? []) as (Expense & { budget_item_id: string })[]
+
+  // Aplicar filtro de fase
+  const itens = filtroFase === 'todas'
+    ? todosItens
+    : todosItens.filter(i => i.phase === filtroFase)
+
+  // Filtrar despesas pelos itens da fase selecionada
+  const idsItens = new Set(itens.map(i => i.id))
+  const despesas = filtroFase === 'todas'
+    ? todasDespesas
+    : todasDespesas.filter(d => idsItens.has(d.budget_item_id))
 
   const totalPlanejado = itens.reduce((s, i) => s + Number(i.planned_amount), 0)
   const totalPago = itens.reduce((s, i) => s + Number(i.paid_amount), 0)
-  const totalDespesas = (despesas ?? []).reduce((s, d) => s + Number(d.amount), 0)
 
   const categorias: BudgetCategory[] = ['pj', 'pf', 'subsistence']
 
-  const resumoPorCategoria = categorias.map(cat => {
+  const resumo = categorias.map(cat => {
     const grupo = itens.filter(i => i.category === cat)
     const planejado = grupo.reduce((s, i) => s + Number(i.planned_amount), 0)
     const pago = grupo.reduce((s, i) => s + Number(i.paid_amount), 0)
@@ -48,19 +71,35 @@ export default async function PaginaFinanceiro() {
     return { cat, planejado, pago, pct, itens: grupo }
   })
 
+  // Montar lista de pagamentos para o gráfico (join com budget_items para nome)
+  const itemMap = new Map(todosItens.map(i => [i.id, i.description]))
+  const pagamentos = todasDespesas
+    .filter(d => filtroFase === 'todas' || idsItens.has(d.budget_item_id))
+    .map(d => ({
+      date: d.date,
+      amount: Number(d.amount),
+      description: d.description,
+      budget_description: itemMap.get(d.budget_item_id) ?? '',
+    }))
+
   return (
     <div className="space-y-6">
-      {/* Cabeçalho */}
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">Financeiro</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Orçamento FAPERJ · {formatarReais(totalDespesas)} executados de {formatarReais(totalPlanejado)}
-        </p>
+      {/* Cabeçalho + filtro */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-foreground">Financeiro</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            {formatarReais(totalPago)} executados de {formatarReais(totalPlanejado)} planejados
+          </p>
+        </div>
+        <Suspense fallback={<Skeleton className="h-9 w-40" />}>
+          <FaseFilter />
+        </Suspense>
       </div>
 
-      {/* Cards de resumo por categoria */}
+      {/* Cards de resumo */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {resumoPorCategoria.map(({ cat, planejado, pago, pct }) => (
+        {resumo.map(({ cat, planejado, pago, pct }) => (
           <Card key={cat} className="rounded-[14px] border border-border shadow-none">
             <CardContent className="p-5">
               <div className="flex items-center gap-2 mb-3">
@@ -79,10 +118,7 @@ export default async function PaginaFinanceiro() {
               <div className="mt-3 h-1.5 bg-muted rounded-full overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all"
-                  style={{
-                    width: `${pct}%`,
-                    backgroundColor: BUDGET_CATEGORY_COLORS[cat],
-                  }}
+                  style={{ width: `${pct}%`, backgroundColor: BUDGET_CATEGORY_COLORS[cat] }}
                 />
               </div>
               <p className="text-xs text-muted-foreground mt-1 text-right">{pct}%</p>
@@ -91,9 +127,9 @@ export default async function PaginaFinanceiro() {
         ))}
       </div>
 
-      {/* Tabela por categoria */}
+      {/* Tabelas por categoria */}
       <div className="space-y-6">
-        {resumoPorCategoria
+        {resumo
           .filter(({ itens: grupo }) => grupo.length > 0)
           .map(({ cat, planejado, pago, itens: grupo }) => (
             <div key={cat}>
@@ -112,16 +148,24 @@ export default async function PaginaFinanceiro() {
                   {formatarReais(pago)} / {formatarReais(planejado)}
                 </span>
               </div>
-              <BudgetItemsTable
-                itens={grupo}
-                categoria={cat}
-                cor={BUDGET_CATEGORY_COLORS[cat]}
-              />
+              <BudgetItemsTable itens={grupo} categoria={cat} cor={BUDGET_CATEGORY_COLORS[cat]} />
             </div>
           ))}
       </div>
 
-      {/* Resumo total */}
+      {/* Linha do tempo de pagamentos */}
+      <Card className="rounded-[14px] border border-border shadow-none">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-medium text-foreground">
+            Linha do Tempo de Pagamentos
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <PaymentTimeline pagamentos={pagamentos} />
+        </CardContent>
+      </Card>
+
+      {/* Total */}
       <div className="rounded-[14px] border border-border bg-card p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-foreground">Total FAPERJ</p>

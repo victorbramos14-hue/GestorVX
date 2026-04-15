@@ -1,26 +1,18 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
-export async function enviarMagicLink(email: string): Promise<{ erro?: string }> {
+export async function fazerLogin(email: string, password: string): Promise<{ erro?: string }> {
   const supabase = await createClient()
-  const headersList = await headers()
-  const origem = headersList.get('origin') ?? ''
 
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: {
-      emailRedirectTo: `${origem}/auth/callback`,
-    },
-  })
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
 
   if (error) {
-    return { erro: error.message }
+    return { erro: 'E-mail ou senha incorretos.' }
   }
 
-  return {}
+  redirect('/dashboard')
 }
 
 export async function sair() {
