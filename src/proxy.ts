@@ -31,7 +31,7 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Rotas públicas que não precisam de autenticação
-  const publicPaths = ['/login', '/auth/callback', '/auth/redefinir-senha']
+  const publicPaths = ['/login', '/auth/callback', '/auth/redefinir-senha', '/auth/definir-senha', '/auth/emergencia']
   const isPublicPath = publicPaths.some(path => pathname.startsWith(path))
 
   // Redirecionar para /login se não autenticado em rota protegida

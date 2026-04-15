@@ -13,7 +13,11 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error) {
-      // Fluxo de recuperação de senha — redirecionar para tela de redefinição
+      // Convite de novo usuário — redirecionar para definir senha
+      if (type === 'invite') {
+        return NextResponse.redirect(`${origin}/auth/definir-senha`)
+      }
+      // Recuperação de senha — redirecionar para redefinição
       if (type === 'recovery') {
         return NextResponse.redirect(`${origin}/auth/redefinir-senha`)
       }
