@@ -6,10 +6,9 @@ import {
   CATEGORY_LABELS,
   CATEGORY_COLORS,
   STATUS_LABELS,
-  PHASE_LABELS,
+  getStatusBadgeClass,
   type Task,
   type TaskCategory,
-  type TaskPhase,
   type TaskStatus,
 } from '@/types'
 
@@ -18,13 +17,6 @@ interface TaskTableProps {
   filtroCategoria: string
   filtroFase: string
   filtroStatus: string
-}
-
-function badgeStatus(status: TaskStatus) {
-  const base = 'inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full'
-  if (status === 'done') return `${base} bg-[#2EAD6B]/15 text-[#2EAD6B]`
-  if (status === 'in_progress') return `${base} bg-primary/15 text-primary`
-  return `${base} bg-muted text-muted-foreground`
 }
 
 export function TaskTable({ tarefas, filtroCategoria, filtroFase, filtroStatus }: TaskTableProps) {
@@ -123,7 +115,7 @@ export function TaskTable({ tarefas, filtroCategoria, filtroFase, filtroStatus }
                           )}
                         </td>
                         <td className="py-3 px-4">
-                          <span className={badgeStatus(tarefa.status)}>
+                          <span className={getStatusBadgeClass(tarefa.status)}>
                             {STATUS_LABELS[tarefa.status]}
                           </span>
                         </td>

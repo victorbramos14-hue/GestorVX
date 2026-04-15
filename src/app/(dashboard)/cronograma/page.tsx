@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { createClient } from '@/lib/supabase/server'
+import { getUserCompanyId } from '@/lib/supabase/queries'
 import { TaskFilters } from '@/components/cronograma/TaskFilters'
 import { TaskTable } from '@/components/cronograma/TaskTable'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -16,13 +17,7 @@ export default async function PaginaCronograma({ searchParams }: PageProps) {
 
   if (!user) redirect('/login')
 
-  const { data: empresaVinculo } = await supabase
-    .from('user_companies')
-    .select('company_id')
-    .eq('user_id', user.id)
-    .single()
-
-  const companyId = empresaVinculo?.company_id
+  const companyId = await getUserCompanyId(supabase, user.id)
 
   const { data: tarefas } = await supabase
     .from('tasks')

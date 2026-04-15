@@ -131,3 +131,16 @@ export const BUDGET_CATEGORY_LABELS: Record<BudgetCategory, string> = {
   pf:          'Serviços PF',
   subsistence: 'Subsistência',
 }
+
+// Classes CSS para badge de status de tarefa
+const STATUS_BADGE_BASE = 'inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full'
+const STATUS_BADGE_VARIANTS: Record<TaskStatus, string> = {
+  done:        'bg-status-green/15 text-status-green',
+  in_progress: 'bg-primary/15 text-primary',
+  todo:        'bg-muted text-muted-foreground',
+}
+
+export function getStatusBadgeClass(status: TaskStatus, includeBase = true): string {
+  const variant = STATUS_BADGE_VARIANTS[status]
+  return includeBase ? `${STATUS_BADGE_BASE} ${variant}` : variant
+}

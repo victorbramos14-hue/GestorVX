@@ -1,15 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { CATEGORY_LABELS, CATEGORY_COLORS, STATUS_LABELS, type Task } from '@/types'
+import { CATEGORY_LABELS, CATEGORY_COLORS, STATUS_LABELS, getStatusBadgeClass, type Task } from '@/types'
 
 interface RecentUpdatesProps {
   tarefas: Task[]
-}
-
-function badgeVariant(status: Task['status']) {
-  if (status === 'done') return 'bg-[#2EAD6B]/15 text-[#2EAD6B]'
-  if (status === 'in_progress') return 'bg-primary/15 text-primary'
-  return 'bg-muted text-muted-foreground'
 }
 
 function formatarData(iso: string) {
@@ -59,7 +52,7 @@ export function RecentUpdates({ tarefas }: RecentUpdatesProps) {
                   </div>
                 </div>
                 <span
-                  className={`text-[11px] px-2 py-0.5 rounded-full font-medium flex-shrink-0 ${badgeVariant(tarefa.status)}`}
+                  className={`flex-shrink-0 ${getStatusBadgeClass(tarefa.status)}`}
                 >
                   {STATUS_LABELS[tarefa.status]}
                 </span>

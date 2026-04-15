@@ -44,14 +44,11 @@ export function Sidebar({ nomeUsuario, emailUsuario }: SidebarProps) {
       {/* Seletor de empresa */}
       <div className="px-4 py-5 border-b border-sidebar-border">
         <div className="flex items-center gap-2.5">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-            style={{ backgroundColor: '#E87A1E' }}
-          >
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-primary">
             <Building2 className="h-4 w-4 text-white" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-500 text-sidebar-foreground truncate">Muda.log</p>
+            <p className="text-sm font-medium text-sidebar-foreground truncate">Muda.log</p>
             <p className="text-[11px] text-muted-foreground">Projeto FAPERJ</p>
           </div>
         </div>

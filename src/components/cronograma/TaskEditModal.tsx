@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -32,13 +32,16 @@ export function TaskEditModal({ tarefa, aberto, onFechar }: TaskEditModalProps) 
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
 
-  // Sincronizar estado quando a tarefa muda
-  function handleAbrir(open: boolean) {
-    if (open && tarefa) {
+  // Sincronizar estado sempre que a tarefa ou abertura mudar
+  useEffect(() => {
+    if (aberto && tarefa) {
       setStatus(tarefa.status)
       setProgress(tarefa.progress)
       setErro('')
     }
+  }, [tarefa, aberto])
+
+  function handleAbrir(open: boolean) {
     if (!open) onFechar()
   }
 
@@ -136,7 +139,7 @@ export function TaskEditModal({ tarefa, aberto, onFechar }: TaskEditModalProps) 
             </div>
           )}
 
-          {erro && <p className="text-sm text-[#D94545]">{erro}</p>}
+          {erro && <p className="text-sm text-destructive">{erro}</p>}
         </div>
 
         <DialogFooter>

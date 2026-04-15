@@ -54,12 +54,13 @@ export default function PaginaLogin() {
               Verifique seu e-mail <strong className="text-foreground">{email}</strong> e
               clique no link para acessar o painel.
             </p>
-            <button
+            <Button
+              variant="link"
               onClick={() => { setEnviado(false); setEmail('') }}
-              className="text-sm text-primary hover:underline"
+              className="text-sm text-primary p-0 h-auto"
             >
               Usar outro e-mail
-            </button>
+            </Button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -79,7 +80,7 @@ export default function PaginaLogin() {
             </div>
 
             {erro && (
-              <p className="text-sm text-[#D94545]">{erro}</p>
+              <p className="text-sm text-destructive">{erro}</p>
             )}
 
             <Button

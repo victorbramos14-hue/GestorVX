@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getUserCompanyId } from '@/lib/supabase/queries'
 import { MetricCards } from '@/components/dashboard/MetricCards'
 import { ProgressByCategory } from '@/components/dashboard/ProgressByCategory'
 import { BudgetOverview } from '@/components/dashboard/BudgetOverview'
@@ -12,14 +13,7 @@ export default async function PaginaDashboard() {
 
   if (!user) redirect('/login')
 
-  // Buscar empresa do usuário
-  const { data: empresaVinculo } = await supabase
-    .from('user_companies')
-    .select('company_id')
-    .eq('user_id', user.id)
-    .single()
-
-  const companyId = empresaVinculo?.company_id
+  const companyId = await getUserCompanyId(supabase, user.id)
 
   const [
     { data: tarefas },
