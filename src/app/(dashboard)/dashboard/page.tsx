@@ -34,6 +34,9 @@ export default async function PaginaDashboard() {
   const nome = perfil?.name ?? user.email?.split('@')[0] ?? 'usuário'
   const primeiroNome = nome.split(' ')[0]
   const startDate = empresa?.start_date ?? null
+  const listaTarefas = (tarefas ?? []) as Task[]
+  const listaOrcamento = (orcamento ?? []) as BudgetItem[]
+  const listaDespesas = (despesas ?? []) as Expense[]
 
   return (
     <div className="space-y-6">
@@ -47,33 +50,27 @@ export default async function PaginaDashboard() {
         </p>
       </div>
 
-      {/* Alertas de prazo */}
-      <DeadlineAlerts
-        tarefas={(tarefas ?? []) as Task[]}
-        startDate={startDate}
-      />
+      {/* Alertas compactos (colapsáveis) */}
+      <DeadlineAlerts tarefas={listaTarefas} startDate={startDate} />
 
       {/* Cards de métricas */}
       <MetricCards
-        tarefas={(tarefas ?? []) as Task[]}
-        orcamento={(orcamento ?? []) as BudgetItem[]}
-        despesas={(despesas ?? []) as Expense[]}
+        tarefas={listaTarefas}
+        orcamento={listaOrcamento}
+        despesas={listaDespesas}
       />
 
-      {/* Segunda linha: progresso por frente + orçamento */}
+      {/* Gráfico de progresso mensal — destaque */}
+      <ProgressoMensal tarefas={listaTarefas} startDate={startDate} />
+
+      {/* Segunda linha: progresso por frente + orçamento donut */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <ProgressByCategory tarefas={(tarefas ?? []) as Task[]} />
-        <BudgetOverview orcamento={(orcamento ?? []) as BudgetItem[]} />
+        <ProgressByCategory tarefas={listaTarefas} />
+        <BudgetOverview orcamento={listaOrcamento} />
       </div>
 
-      {/* Progresso por mês */}
-      <ProgressoMensal
-        tarefas={(tarefas ?? []) as Task[]}
-        startDate={startDate}
-      />
-
       {/* Últimas atualizações */}
-      <RecentUpdates tarefas={(tarefas ?? []) as Task[]} />
+      <RecentUpdates tarefas={listaTarefas} />
     </div>
   )
 }
