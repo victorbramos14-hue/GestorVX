@@ -1,10 +1,11 @@
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 
-// Handler do redirect após magic link / OAuth
+// Handler do redirect após magic link / convite / recuperação de senha
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
+  const type = searchParams.get('type')
   const next = searchParams.get('next') ?? '/dashboard'
 
   if (code) {
@@ -12,10 +13,13 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error) {
+      // Fluxo de recuperação de senha — redirecionar para tela de redefinição
+      if (type === 'recovery') {
+        return NextResponse.redirect(`${origin}/auth/redefinir-senha`)
+      }
       return NextResponse.redirect(`${origin}${next}`)
     }
   }
 
-  // Redirecionar para login em caso de erro
   return NextResponse.redirect(`${origin}/login?erro=auth`)
 }
