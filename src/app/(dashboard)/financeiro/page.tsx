@@ -6,6 +6,7 @@ import { BudgetItemsTable } from '@/components/financeiro/BudgetItemsTable'
 import { FaseFilter } from '@/components/financeiro/FaseFilter'
 import { PaymentTimeline } from '@/components/financeiro/PaymentTimeline'
 import { BotaoImprimir } from '@/components/ui/BotaoImprimir'
+import { BotaoExportarCSV } from '@/components/financeiro/BotaoExportarCSV'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -100,6 +101,7 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps) {
           <Suspense fallback={<Skeleton className="h-9 w-40" />}>
             <FaseFilter />
           </Suspense>
+          <BotaoExportarCSV pagamentos={pagamentos} filtroFase={filtroFase} />
           <BotaoImprimir />
         </div>
       </div>

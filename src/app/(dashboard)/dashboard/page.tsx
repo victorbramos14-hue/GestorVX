@@ -6,6 +6,7 @@ import { ProgressByCategory } from '@/components/dashboard/ProgressByCategory'
 import { BudgetOverview } from '@/components/dashboard/BudgetOverview'
 import { RecentUpdates } from '@/components/dashboard/RecentUpdates'
 import { DeadlineAlerts } from '@/components/dashboard/DeadlineAlerts'
+import { ProgressoMensal } from '@/components/dashboard/ProgressoMensal'
 import type { Task, BudgetItem, Expense } from '@/types'
 
 export default async function PaginaDashboard() {
@@ -64,6 +65,12 @@ export default async function PaginaDashboard() {
         <ProgressByCategory tarefas={(tarefas ?? []) as Task[]} />
         <BudgetOverview orcamento={(orcamento ?? []) as BudgetItem[]} />
       </div>
+
+      {/* Progresso por mês */}
+      <ProgressoMensal
+        tarefas={(tarefas ?? []) as Task[]}
+        startDate={startDate}
+      />
 
       {/* Últimas atualizações */}
       <RecentUpdates tarefas={(tarefas ?? []) as Task[]} />
