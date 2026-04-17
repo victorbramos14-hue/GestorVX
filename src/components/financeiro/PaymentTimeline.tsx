@@ -17,6 +17,8 @@ export interface PagamentoItem {
   budget_description: string
   budget_item_id: string
   proof_url: string | null
+  nf_url: string | null
+  registered_by: string | null
 }
 
 interface PaymentTimelineProps {

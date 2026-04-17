@@ -1,8 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Paperclip, ChevronDown, ChevronUp, CheckCircle2, Receipt } from 'lucide-react'
+import { Plus, Paperclip, Receipt, ChevronDown, ChevronUp, CheckCircle2, Settings } from 'lucide-react'
 import { ExpenseModal } from './ExpenseModal'
+import { EditExpenseModal } from './EditExpenseModal'
+import type { PagamentoItem } from './PaymentTimeline'
 import { formatarReais, PHASE_LABELS, type BudgetItem, type BudgetCategory } from '@/types'
 
 interface DespesaItem {
@@ -26,6 +28,7 @@ interface BudgetItemsTableProps {
 
 export function BudgetItemsTable({ itens, categoria: _categoria, cor, despesas }: BudgetItemsTableProps) {
   const [itemSelecionado, setItemSelecionado] = useState<BudgetItem | null>(null)
+  const [editando, setEditando] = useState<PagamentoItem | null>(null)
 
   // Itens com pagamentos começam expandidos
   const [expandidos, setExpandidos] = useState<Set<string>>(() => {
@@ -42,6 +45,20 @@ export function BudgetItemsTable({ itens, categoria: _categoria, cor, despesas }
       if (next.has(itemId)) next.delete(itemId)
       else next.add(itemId)
       return next
+    })
+  }
+
+  function abrirEdicao(item: BudgetItem, p: DespesaItem) {
+    setEditando({
+      id: p.id,
+      budget_item_id: p.budget_item_id,
+      description: p.description,
+      amount: Number(p.amount),
+      date: p.date,
+      budget_description: item.description,
+      proof_url: p.proof_url,
+      nf_url: p.nf_url,
+      registered_by: p.registered_by,
     })
   }
 
@@ -108,12 +125,24 @@ export function BudgetItemsTable({ itens, categoria: _categoria, cor, despesas }
                   </button>
                 )}
 
-                {/* Botão de ação — estado inteligente */}
+                {/* Botão de ação */}
                 {finalizado ? (
-                  <span className="flex items-center gap-1 text-xs text-emerald-600 font-medium flex-shrink-0">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Finalizado
-                  </span>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <span className="flex items-center gap-1 text-xs text-emerald-600 font-medium">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Finalizado
+                    </span>
+                    {/* Engrenagem aparece no hover do item — abre sub-lista para editar pagamentos */}
+                    <button
+                      onClick={() => {
+                        if (!expandido) toggleExpandir(item.id)
+                      }}
+                      title="Editar pagamentos"
+                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-accent text-muted-foreground hover:text-foreground"
+                    >
+                      <Settings className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 ) : (
                   <button
                     onClick={() => setItemSelecionado(item)}
@@ -132,7 +161,7 @@ export function BudgetItemsTable({ itens, categoria: _categoria, cor, despesas }
                   {pagamentos.map((p, i) => (
                     <div
                       key={p.id}
-                      className={`flex items-start gap-3 px-6 py-2.5 text-xs ${
+                      className={`flex items-start gap-3 px-6 py-2.5 text-xs group/row cursor-default ${
                         i < pagamentos.length - 1 ? 'border-b border-border/60' : ''
                       }`}
                     >
@@ -150,25 +179,15 @@ export function BudgetItemsTable({ itens, categoria: _categoria, cor, despesas }
 
                       <div className="flex items-center gap-3 flex-shrink-0">
                         {p.proof_url && (
-                          <a
-                            href={p.proof_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="Ver comprovante"
-                            className="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
-                          >
+                          <a href={p.proof_url} target="_blank" rel="noopener noreferrer" title="Ver comprovante"
+                            className="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors">
                             <Paperclip className="h-3.5 w-3.5" />
                             <span className="hidden sm:inline">Comprovante</span>
                           </a>
                         )}
                         {p.nf_url && (
-                          <a
-                            href={p.nf_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="Ver nota fiscal"
-                            className="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
-                          >
+                          <a href={p.nf_url} target="_blank" rel="noopener noreferrer" title="Ver nota fiscal"
+                            className="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors">
                             <Receipt className="h-3.5 w-3.5" />
                             <span className="hidden sm:inline">NF</span>
                           </a>
@@ -176,6 +195,14 @@ export function BudgetItemsTable({ itens, categoria: _categoria, cor, despesas }
                         <span className="font-medium text-foreground">
                           {formatarReais(Number(p.amount))}
                         </span>
+                        {/* Engrenagem de edição — aparece no hover da linha de pagamento */}
+                        <button
+                          onClick={() => abrirEdicao(item, p)}
+                          title="Editar pagamento"
+                          className="opacity-0 group-hover/row:opacity-100 transition-opacity p-1 rounded hover:bg-accent text-muted-foreground hover:text-foreground"
+                        >
+                          <Settings className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -199,6 +226,11 @@ export function BudgetItemsTable({ itens, categoria: _categoria, cor, despesas }
         item={itemSelecionado}
         aberto={itemSelecionado !== null}
         onFechar={() => setItemSelecionado(null)}
+      />
+
+      <EditExpenseModal
+        pagamento={editando}
+        onFechar={() => setEditando(null)}
       />
     </>
   )

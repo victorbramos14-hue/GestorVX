@@ -85,6 +85,8 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps) {
       budget_description: itemMap.get(d.budget_item_id) ?? '',
       budget_item_id: d.budget_item_id,
       proof_url: d.proof_url,
+      nf_url: d.nf_url,
+      registered_by: d.registered_by,
     }))
 
   return (
