@@ -147,10 +147,10 @@ export function BudgetItemsTable({ itens, categoria: _categoria, cor, despesas }
                   <button
                     onClick={() => setItemSelecionado(item)}
                     className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium flex-shrink-0"
-                    title={temPagamentos ? 'Adicionar parcela' : 'Registrar pagamento'}
+                    title="Registrar pagamento"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    {temPagamentos ? 'Parcela' : 'Pagar'}
+                    Pagar
                   </button>
                 )}
               </div>
