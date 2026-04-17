@@ -7,8 +7,12 @@ interface Props {
 }
 
 function calcularMesAtual(startDate: string): number {
-  const diffDias = (new Date().getTime() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24)
-  return Math.max(1, Math.ceil(diffDias / 30))
+  const inicio = new Date(startDate)
+  const hoje = new Date()
+  const diffMeses =
+    (hoje.getFullYear() - inicio.getFullYear()) * 12 +
+    (hoje.getMonth() - inicio.getMonth())
+  return Math.max(1, diffMeses + 1)
 }
 
 export function DeadlineAlerts({ tarefas, startDate }: Props) {
