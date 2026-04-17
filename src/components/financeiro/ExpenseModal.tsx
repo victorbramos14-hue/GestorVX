@@ -26,15 +26,18 @@ export function ExpenseModal({ item, aberto, onFechar }: ExpenseModalProps) {
   const [descricao, setDescricao] = useState('')
   const [data, setData] = useState(() => new Date().toISOString().split('T')[0])
   const [arquivo, setArquivo] = useState<File | null>(null)
+  const [arquivoNF, setArquivoNF] = useState<File | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
   const inputArquivoRef = useRef<HTMLInputElement>(null)
+  const inputNFRef = useRef<HTMLInputElement>(null)
 
   function handleAbrir(open: boolean) {
     if (!open) {
       setValor('')
       setDescricao('')
       setArquivo(null)
+      setArquivoNF(null)
       setErro('')
       onFechar()
     }
@@ -42,11 +45,15 @@ export function ExpenseModal({ item, aberto, onFechar }: ExpenseModalProps) {
 
   function handleArquivo(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0] ?? null
-    if (f && f.size > 10 * 1024 * 1024) {
-      setErro('Arquivo muito grande (máx. 10 MB)')
-      return
-    }
+    if (f && f.size > 10 * 1024 * 1024) { setErro('Arquivo muito grande (máx. 10 MB)'); return }
     setArquivo(f)
+    setErro('')
+  }
+
+  function handleArquivoNF(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0] ?? null
+    if (f && f.size > 10 * 1024 * 1024) { setErro('Arquivo muito grande (máx. 10 MB)'); return }
+    setArquivoNF(f)
     setErro('')
   }
 
@@ -60,27 +67,35 @@ export function ExpenseModal({ item, aberto, onFechar }: ExpenseModalProps) {
     setErro('')
 
     let proof_url: string | null = null
+    let nf_url: string | null = null
 
-    if (arquivo) {
+    if (arquivo || arquivoNF) {
       const supabase = createBrowserClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
       )
-      const ext = arquivo.name.split('.').pop() ?? 'bin'
-      const path = `${item.id}/${Date.now()}.${ext}`
-      const { data: upload, error: uploadErr } = await supabase.storage
-        .from('comprovantes')
-        .upload(path, arquivo, { upsert: true })
 
-      if (uploadErr) {
-        setSalvando(false)
-        setErro('Erro ao enviar comprovante. Tente novamente.')
-        return
+      if (arquivo) {
+        const ext = arquivo.name.split('.').pop() ?? 'bin'
+        const path = `${item.id}/${Date.now()}-comprovante.${ext}`
+        const { data: upload, error: uploadErr } = await supabase.storage
+          .from('comprovantes')
+          .upload(path, arquivo, { upsert: true })
+        if (uploadErr) { setSalvando(false); setErro('Erro ao enviar comprovante.'); return }
+        const { data: { publicUrl } } = supabase.storage.from('comprovantes').getPublicUrl(upload.path)
+        proof_url = publicUrl
       }
-      const { data: { publicUrl } } = supabase.storage
-        .from('comprovantes')
-        .getPublicUrl(upload.path)
-      proof_url = publicUrl
+
+      if (arquivoNF) {
+        const ext = arquivoNF.name.split('.').pop() ?? 'bin'
+        const path = `${item.id}/${Date.now()}-nf.${ext}`
+        const { data: upload, error: uploadErr } = await supabase.storage
+          .from('comprovantes')
+          .upload(path, arquivoNF, { upsert: true })
+        if (uploadErr) { setSalvando(false); setErro('Erro ao enviar nota fiscal.'); return }
+        const { data: { publicUrl } } = supabase.storage.from('comprovantes').getPublicUrl(upload.path)
+        nf_url = publicUrl
+      }
     }
 
     const resultado = await registrarDespesa({
@@ -89,6 +104,7 @@ export function ExpenseModal({ item, aberto, onFechar }: ExpenseModalProps) {
       amount,
       date: data,
       proof_url,
+      nf_url,
     })
     setSalvando(false)
 
@@ -161,34 +177,40 @@ export function ExpenseModal({ item, aberto, onFechar }: ExpenseModalProps) {
 
           {/* Upload de comprovante */}
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">Comprovante</label>
-            <input
-              ref={inputArquivoRef}
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png,.webp"
-              onChange={handleArquivo}
-              className="hidden"
-            />
+            <label className="text-sm font-medium text-foreground">Comprovante de pagamento</label>
+            <input ref={inputArquivoRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={handleArquivo} className="hidden" />
             {arquivo ? (
               <div className="flex items-center gap-2 h-10 px-3 rounded-md border border-border bg-muted/50 text-sm">
                 <Paperclip className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                 <span className="flex-1 truncate text-foreground">{arquivo.name}</span>
-                <button
-                  type="button"
-                  onClick={() => { setArquivo(null); if (inputArquivoRef.current) inputArquivoRef.current.value = '' }}
-                  className="text-muted-foreground hover:text-foreground"
-                >
+                <button type="button" onClick={() => { setArquivo(null); if (inputArquivoRef.current) inputArquivoRef.current.value = '' }} className="text-muted-foreground hover:text-foreground">
                   <X className="h-4 w-4" />
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => inputArquivoRef.current?.click()}
-                className="flex items-center gap-2 h-10 w-full px-3 rounded-md border border-dashed border-border bg-transparent text-sm text-muted-foreground hover:border-primary hover:text-primary transition-colors"
-              >
+              <button type="button" onClick={() => inputArquivoRef.current?.click()} className="flex items-center gap-2 h-10 w-full px-3 rounded-md border border-dashed border-border bg-transparent text-sm text-muted-foreground hover:border-primary hover:text-primary transition-colors">
                 <Paperclip className="h-4 w-4" />
                 Anexar PDF, JPG ou PNG (máx. 10 MB)
+              </button>
+            )}
+          </div>
+
+          {/* Upload de nota fiscal */}
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-foreground">Nota Fiscal</label>
+            <input ref={inputNFRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.xml" onChange={handleArquivoNF} className="hidden" />
+            {arquivoNF ? (
+              <div className="flex items-center gap-2 h-10 px-3 rounded-md border border-border bg-muted/50 text-sm">
+                <Paperclip className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                <span className="flex-1 truncate text-foreground">{arquivoNF.name}</span>
+                <button type="button" onClick={() => { setArquivoNF(null); if (inputNFRef.current) inputNFRef.current.value = '' }} className="text-muted-foreground hover:text-foreground">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => inputNFRef.current?.click()} className="flex items-center gap-2 h-10 w-full px-3 rounded-md border border-dashed border-border bg-transparent text-sm text-muted-foreground hover:border-primary hover:text-primary transition-colors">
+                <Paperclip className="h-4 w-4" />
+                Anexar NF (PDF, JPG, XML — máx. 10 MB)
               </button>
             )}
           </div>
@@ -205,7 +227,7 @@ export function ExpenseModal({ item, aberto, onFechar }: ExpenseModalProps) {
             disabled={salvando}
             className="bg-primary hover:bg-primary/90 text-primary-foreground"
           >
-            {salvando ? (arquivo ? 'Enviando...' : 'Salvando...') : 'Registrar'}
+            {salvando ? ((arquivo || arquivoNF) ? 'Enviando...' : 'Salvando...') : 'Registrar'}
           </Button>
         </DialogFooter>
       </DialogContent>

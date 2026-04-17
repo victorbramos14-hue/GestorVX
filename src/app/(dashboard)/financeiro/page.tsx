@@ -41,13 +41,13 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps) {
       .order('description'),
     supabase
       .from('expenses')
-      .select('id, amount, date, description, budget_item_id, proof_url')
+      .select('id, amount, date, description, budget_item_id, proof_url, nf_url, registered_by, created_at')
       .eq('company_id', companyId)
       .order('date', { ascending: false }),
   ])
 
   const todosItens = (orcamento ?? []) as BudgetItem[]
-  const todasDespesas = (despesasRaw ?? []) as (Expense & { budget_item_id: string; proof_url: string | null })[]
+  const todasDespesas = (despesasRaw ?? []) as unknown as Expense[]
 
   // Aplicar filtro de fase
   const itens = filtroFase === 'todas'

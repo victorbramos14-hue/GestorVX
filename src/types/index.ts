@@ -78,6 +78,8 @@ export interface Expense {
   amount: number
   date: string
   proof_url: string | null
+  nf_url: string | null
+  registered_by: string | null
   created_at: string
 }
 

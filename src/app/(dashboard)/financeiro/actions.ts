@@ -10,6 +10,7 @@ interface RegistrarDespesaInput {
   amount: number
   date: string
   proof_url?: string | null
+  nf_url?: string | null
 }
 
 export async function registrarDespesa(input: RegistrarDespesaInput) {
@@ -21,6 +22,14 @@ export async function registrarDespesa(input: RegistrarDespesaInput) {
   const companyId = await getUserCompanyId(supabase, user.id)
   if (!companyId) return { erro: 'Empresa não encontrada' }
 
+  // Busca o nome do usuário para gravar quem registrou
+  const { data: profile } = await supabase
+    .from('users')
+    .select('name')
+    .eq('id', user.id)
+    .single()
+  const registered_by = profile?.name ?? user.email ?? user.id
+
   const { error: expError } = await supabase.from('expenses').insert({
     company_id: companyId,
     budget_item_id: input.budget_item_id,
@@ -28,6 +37,8 @@ export async function registrarDespesa(input: RegistrarDespesaInput) {
     amount: input.amount,
     date: input.date,
     proof_url: input.proof_url ?? null,
+    nf_url: input.nf_url ?? null,
+    registered_by,
   })
 
   if (expError) return { erro: 'Erro ao registrar despesa' }
@@ -46,6 +57,7 @@ interface EditarDespesaInput {
   amount: number
   date: string
   proof_url?: string | null
+  nf_url?: string | null
 }
 
 export async function editarDespesa(input: EditarDespesaInput) {
@@ -64,6 +76,7 @@ export async function editarDespesa(input: EditarDespesaInput) {
       amount: input.amount,
       date: input.date,
       proof_url: input.proof_url ?? null,
+      nf_url: input.nf_url ?? null,
     })
     .eq('id', input.id)
     .eq('company_id', companyId)

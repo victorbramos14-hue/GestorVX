@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Paperclip, ChevronDown, ChevronUp } from 'lucide-react'
+import { Plus, Paperclip, ChevronDown, ChevronUp, CheckCircle2, Receipt } from 'lucide-react'
 import { ExpenseModal } from './ExpenseModal'
 import { formatarReais, PHASE_LABELS, type BudgetItem, type BudgetCategory } from '@/types'
 
@@ -12,6 +12,9 @@ interface DespesaItem {
   amount: number
   date: string
   proof_url: string | null
+  nf_url: string | null
+  registered_by: string | null
+  created_at: string
 }
 
 interface BudgetItemsTableProps {
@@ -23,7 +26,15 @@ interface BudgetItemsTableProps {
 
 export function BudgetItemsTable({ itens, categoria: _categoria, cor, despesas }: BudgetItemsTableProps) {
   const [itemSelecionado, setItemSelecionado] = useState<BudgetItem | null>(null)
-  const [expandidos, setExpandidos] = useState<Set<string>>(new Set())
+
+  // Itens com pagamentos começam expandidos
+  const [expandidos, setExpandidos] = useState<Set<string>>(() => {
+    const set = new Set<string>()
+    itens.forEach(item => {
+      if (despesas.some(d => d.budget_item_id === item.id)) set.add(item.id)
+    })
+    return set
+  })
 
   function toggleExpandir(itemId: string) {
     setExpandidos(prev => {
@@ -54,9 +65,11 @@ export function BudgetItemsTable({ itens, categoria: _categoria, cor, despesas }
           const pagamentos = despesas.filter(d => d.budget_item_id === item.id)
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
           const expandido = expandidos.has(item.id)
+          const finalizado = pct >= 100
+          const temPagamentos = pagamentos.length > 0
 
           return (
-            <div key={item.id} className={!isLast || pagamentos.length > 0 ? 'border-b border-border' : ''}>
+            <div key={item.id} className={!isLast || temPagamentos ? 'border-b border-border' : ''}>
               {/* Linha do item */}
               <div className="flex items-center gap-4 px-4 py-3 hover:bg-accent/30 transition-colors group">
                 <div className="flex-1 min-w-0">
@@ -71,7 +84,7 @@ export function BudgetItemsTable({ itens, categoria: _categoria, cor, despesas }
                   <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all"
-                      style={{ width: `${pct}%`, backgroundColor: cor }}
+                      style={{ width: `${pct}%`, backgroundColor: finalizado ? '#10B981' : cor }}
                     />
                   </div>
                   <span className="text-xs text-muted-foreground w-8 text-right">{pct}%</span>
@@ -85,65 +98,85 @@ export function BudgetItemsTable({ itens, categoria: _categoria, cor, despesas }
                 </div>
 
                 {/* Toggle de pagamentos */}
-                {pagamentos.length > 0 && (
+                {temPagamentos && (
                   <button
                     onClick={() => toggleExpandir(item.id)}
                     className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
                   >
-                    {expandido
-                      ? <ChevronUp className="h-3.5 w-3.5" />
-                      : <ChevronDown className="h-3.5 w-3.5" />
-                    }
+                    {expandido ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                     {pagamentos.length}
                   </button>
                 )}
 
-                {/* Botão pagar */}
-                <button
-                  onClick={() => setItemSelecionado(item)}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium flex-shrink-0"
-                  title="Registrar pagamento"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Pagar
-                </button>
+                {/* Botão de ação — estado inteligente */}
+                {finalizado ? (
+                  <span className="flex items-center gap-1 text-xs text-emerald-600 font-medium flex-shrink-0">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Finalizado
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => setItemSelecionado(item)}
+                    className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium flex-shrink-0"
+                    title={temPagamentos ? 'Adicionar parcela' : 'Registrar pagamento'}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    {temPagamentos ? 'Parcela' : 'Pagar'}
+                  </button>
+                )}
               </div>
 
               {/* Sub-lista de pagamentos */}
-              {expandido && pagamentos.length > 0 && (
+              {expandido && temPagamentos && (
                 <div className="bg-muted/20 border-t border-border">
                   {pagamentos.map((p, i) => (
                     <div
                       key={p.id}
-                      className={`flex items-center gap-3 px-6 py-2 text-xs ${
+                      className={`flex items-start gap-3 px-6 py-2.5 text-xs ${
                         i < pagamentos.length - 1 ? 'border-b border-border/60' : ''
                       }`}
                     >
                       <div className="flex-1 min-w-0">
                         <p className="text-foreground truncate">{p.description}</p>
                         <p className="text-muted-foreground mt-0.5">
-                          {new Date(p.date).toLocaleDateString('pt-BR', {
+                          {new Date(p.date + 'T00:00:00').toLocaleDateString('pt-BR', {
                             day: '2-digit', month: 'short', year: 'numeric',
                           })}
+                          {p.registered_by && (
+                            <span className="ml-2 text-muted-foreground/70">por {p.registered_by}</span>
+                          )}
                         </p>
                       </div>
 
-                      {p.proof_url && (
-                        <a
-                          href={p.proof_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="Ver comprovante"
-                          className="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors flex-shrink-0"
-                        >
-                          <Paperclip className="h-3.5 w-3.5" />
-                          <span>Comprovante</span>
-                        </a>
-                      )}
-
-                      <span className="font-medium text-foreground flex-shrink-0">
-                        {formatarReais(Number(p.amount))}
-                      </span>
+                      <div className="flex items-center gap-3 flex-shrink-0">
+                        {p.proof_url && (
+                          <a
+                            href={p.proof_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Ver comprovante"
+                            className="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
+                          >
+                            <Paperclip className="h-3.5 w-3.5" />
+                            <span className="hidden sm:inline">Comprovante</span>
+                          </a>
+                        )}
+                        {p.nf_url && (
+                          <a
+                            href={p.nf_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Ver nota fiscal"
+                            className="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
+                          >
+                            <Receipt className="h-3.5 w-3.5" />
+                            <span className="hidden sm:inline">NF</span>
+                          </a>
+                        )}
+                        <span className="font-medium text-foreground">
+                          {formatarReais(Number(p.amount))}
+                        </span>
+                      </div>
                     </div>
                   ))}
                 </div>
